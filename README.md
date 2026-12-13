@@ -118,7 +118,11 @@ Then restart toolgate in Copilot. Your servers, settings and usage history live 
 - If two servers expose a tool with the same name, both get prefixed: `gitlab__search`, `lean-ctx__search`.
 - A server that crashes is restarted automatically. The call that hit the crash returns an error rather than
   being retried, in case it already had side effects.
-- Remote servers that need a browser OAuth login (for example GitLab's hosted MCP) aren't handled by toolgate
-  directly. Wrap them in `mcp-remote`: `"command": "npx", "args": ["-y", "mcp-remote", "https://gitlab.com/api/v4/mcp"]`.
-  Servers contributed by VS Code extensions aren't in any `mcp.json`; turn those off in Copilot's tools picker.
+- Remote servers that need a browser sign-in (for example GitLab's hosted MCP at `https://gitlab.com/api/v4/mcp`)
+  work as they are: the first time one asks for it, toolgate opens the sign-in page in your browser and keeps the
+  tokens in `~/.toolgate/oauth/<server>.json`, readable only by you, refreshing them as needed. The sign-in
+  page returns to `http://127.0.0.1:33418/callback`, so that port must be free while you sign in. If you cancel or
+  don't finish within 5 minutes, toolgate leaves that server off until you restart it. A server with an
+  `Authorization` header in its config keeps using that header.
+- Servers contributed by VS Code extensions aren't in any `mcp.json`; turn those off in Copilot's tools picker.
 - Usage is per person (`~/.toolgate/usage.db`). Point `TOOLGATE_HOME` at a shared folder to pool it.

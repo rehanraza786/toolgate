@@ -12,6 +12,7 @@ from pathlib import Path
 import anyio
 import mcp_types as types
 from mcp import Client, StdioServerParameters
+from mcp.client.auth import OAuthFlowError
 from mcp.client.sse import sse_client
 from mcp.client.streamable_http import streamable_http_client
 from mcp.server.lowlevel import NotificationOptions, Server
@@ -22,7 +23,7 @@ from mcp.shared._httpx_utils import create_mcp_http_client
 from mcp.shared.exceptions import MCPError
 from mcp_types import CONNECTION_CLOSED
 
-from . import __version__
+from . import __version__, oauth
 from .config import (Unresolved, adopt_new, candidate_files, home, is_toolgate, load_env_file, load_jsonc,
                      load_store, resolve, servers_in, watched_signature)
 from .usage import Usage, matches, pick_hot
@@ -88,9 +89,11 @@ class Upstream:
             cwd = c.get("cwd") or (self.workspace if Path(self.workspace).is_dir() else None)
             return StdioServerParameters(command=c["command"], args=c.get("args", []), env=env, cwd=cwd)
         headers = c.get("headers") or {}
+        # Servers given a token in headers keep it; the rest get a browser sign-in if they answer 401.
+        auth = None if any(k.lower() == "authorization" for k in headers) else oauth.provider(self.name, c["url"])
         if c["type"] == "sse":
-            return sse_client(c["url"], headers=headers)
-        return streamable_http_client(c["url"], http_client=create_mcp_http_client(headers=headers))
+            return sse_client(c["url"], headers=headers, auth=auth)
+        return streamable_http_client(c["url"], http_client=create_mcp_http_client(headers=headers, auth=auth))
 
     async def run(self) -> None:
         with self.scope:
@@ -121,6 +124,11 @@ class Upstream:
                 self.ready.set()
                 return
             except Exception as e:  # noqa: BLE001 - keep the gateway up whatever one server does
+                if isinstance(leaf(e), (Unresolved, OAuthFlowError)):  # needs the user; a retry would reopen the browser
+                    self.error = f"{type(leaf(e)).__name__}: {leaf(e)}"
+                    log.warning("%s: %s", self.name, self.error)
+                    self.ready.set()
+                    return
                 if self._broken.is_set():  # we asked for this reconnect
                     self.error = None
                     delay = 0.5
