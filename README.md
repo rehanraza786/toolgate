@@ -13,7 +13,25 @@ Every call is logged. When a tool reaches the threshold, toolgate promotes it an
 tool list. Tools that stop being used drop out of the window and go back behind search. On day one only the two
 fallback tools are loaded (`bootstrap: "search"`), so your hot set builds up from real use.
 
-## Setup (about 2 minutes)
+## Setup
+
+### VS Code: one click
+
+[![Install in VS Code](https://img.shields.io/badge/VS_Code-Install_toolgate-0098FF?style=flat-square&logo=visualstudiocode&logoColor=white)](https://vscode.dev/redirect?url=vscode:mcp/install%3F%7B%22name%22%3A%22toolgate%22%2C%22command%22%3A%22uvx%22%2C%22args%22%3A%5B%22--from%22%2C%22git%2Bhttps%3A%2F%2Fgithub.com%2Frehanraza786%2Ftoolgate%22%2C%22toolgate%22%2C%22serve%22%5D%2C%22env%22%3A%7B%22TOOLGATE_WORKSPACE%22%3A%22%24%7BworkspaceFolder%7D%22%7D%7D)
+[![Install in VS Code Insiders](https://img.shields.io/badge/VS_Code_Insiders-Install_toolgate-24bfa5?style=flat-square&logo=visualstudiocode&logoColor=white)](https://insiders.vscode.dev/redirect?url=vscode-insiders:mcp/install%3F%7B%22name%22%3A%22toolgate%22%2C%22command%22%3A%22uvx%22%2C%22args%22%3A%5B%22--from%22%2C%22git%2Bhttps%3A%2F%2Fgithub.com%2Frehanraza786%2Ftoolgate%22%2C%22toolgate%22%2C%22serve%22%5D%2C%22env%22%3A%7B%22TOOLGATE_WORKSPACE%22%3A%22%24%7BworkspaceFolder%7D%22%7D%7D)
+
+Needs [uv](https://docs.astral.sh/uv/getting-started/installation/). VS Code adds toolgate to your user `mcp.json` and
+starts it. On its first start toolgate takes over every other server in that file (keeping a `.toolgate.bak` backup),
+so there is nothing else to run. If one of those servers uses a prompted secret (`${input:...}`), restart toolgate once
+so VS Code can ask for it.
+
+The same from a terminal:
+
+```bash
+code --add-mcp '{"name":"toolgate","command":"uvx","args":["--from","git+https://github.com/rehanraza786/toolgate","toolgate","serve"],"env":{"TOOLGATE_WORKSPACE":"${workspaceFolder}"}}'
+```
+
+### Other clients, or without uv (about 2 minutes)
 
 ```bash
 pip install git+https://github.com/rehanraza786/toolgate    # Python 3.10+
@@ -86,6 +104,8 @@ Changes are picked up live.
 
 ```bash
 pip install --upgrade git+https://github.com/rehanraza786/toolgate
+# or, if you installed with the VS Code button:
+uvx --refresh --from git+https://github.com/rehanraza786/toolgate toolgate --help
 ```
 
 Then restart toolgate in Copilot. Your servers, settings and usage history live in `~/.toolgate` and are kept.
