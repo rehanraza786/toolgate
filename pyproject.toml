@@ -3,7 +3,7 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "toolgate"
+name = "mcp-toolgate"
 version = "0.1.0"
 description = "MCP proxy for GitHub Copilot that exposes only the tools you actually use"
 requires-python = ">=3.10"
