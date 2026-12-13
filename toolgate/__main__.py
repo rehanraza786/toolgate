@@ -32,7 +32,10 @@ def stats() -> None:
     hot_tools = [t for srv, ts in cache.items() for t in ts if (srv, t["name"]) in hot]
     print(f"servers: {len(store['servers'])}   tools known: {len(all_tools)}   calls logged: {usage.total()}")
     print(f"tool definitions per request: ~{tokens(all_tools):,} tokens without toolgate, "
-          f"~{tokens(hot_tools) + 350:,} with it\n")
+          f"~{tokens(hot_tools) + 350:,} with it")
+    via = usage.via_counts(s["window_days"])
+    print(f"calls in the last {s['window_days']} days: {via.get('direct', 0)} went straight to a loaded tool, "
+          f"{via.get('fallback', 0)} needed search_tools first\n")
     print(f"{'calls':>5}  {'hot':<3}  tool   (last {s['window_days']} days)")
     for (srv, tool), n in sorted(counts.items(), key=lambda kv: -kv[1]):
         print(f"{n:>5}  {'yes' if (srv, tool) in hot else '':<3}  {srv}/{tool}")

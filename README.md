@@ -76,6 +76,7 @@ toolgate stats   # example output below
 ```
 servers: 6   tools known: 141   calls logged: 312
 tool definitions per request: ~21,400 tokens without toolgate, ~2,300 with it
+calls in the last 14 days: 270 went straight to a loaded tool, 42 needed search_tools first
 
 calls  hot  tool   (last 14 days)
    58  yes  gitlab/get_merge_request
@@ -84,6 +85,23 @@ calls  hot  tool   (last 14 days)
 ```
 
 The token numbers are estimates (about 4 characters per token) from the cached tool definitions.
+
+## Compared with Copilot's own tool search
+
+Copilot now defers tool definitions itself: VS Code keeps a core set of tools loaded and loads the rest after the
+agent searches for them, and Copilot CLI does the same on supported models once you have more than about 30 tools.
+With that on, the "without toolgate" figure above overstates what toolgate saves, because Copilot already leaves
+many definitions out. What toolgate adds:
+
+- **Your own hot set.** Copilot's always-loaded tools are the same for everyone. toolgate loads the tools *you*
+  call most, so they need no search step, and lets the rest drop out after `window_days`. The last line of
+  `toolgate stats` shows how many of your calls went straight to a loaded tool and how many needed a search first.
+- **The same behavior everywhere.** It works on every model and in every client that speaks MCP, including setups
+  where Copilot's tool search isn't active.
+- **Control.** `blocked` keeps tools out entirely (`"*/delete_*"`), `pinned` keeps them in.
+
+To measure it in your own setup, run the same tasks for a few days with toolgate and a few days without it, both
+with Copilot's tool search on, and compare the token usage Copilot reports.
 
 ## Settings (`~/.toolgate/servers.json` → `"settings"`)
 

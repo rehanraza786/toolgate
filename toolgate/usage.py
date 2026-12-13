@@ -26,6 +26,11 @@ class Usage:
         )
         return {(s, t): n for s, t, n in rows}
 
+    def via_counts(self, window_days: float) -> dict[str, int]:
+        """Calls per route: 'direct' (tool was loaded) or 'fallback' (found with search_tools first)."""
+        since = time.time() - window_days * 86400
+        return dict(self.db.execute("SELECT via, COUNT(*) FROM calls WHERE ts >= ? GROUP BY via", (since,)))
+
     def total(self) -> int:
         return self.db.execute("SELECT COUNT(*) FROM calls").fetchone()[0]
 
