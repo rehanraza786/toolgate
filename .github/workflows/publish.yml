@@ -1,0 +1,33 @@
+name: publish
+# Publishes mcp-toolgate to PyPI when a version tag (v0.1.0, ...) is created,
+# e.g. by publishing a GitHub Release. Tests run first, and the tag must match
+# pyproject.toml's version.
+#
+# One-time setup: on pypi.org, Account settings -> Publishing -> add a pending
+# publisher: project mcp-toolgate, owner rehanraza786, repo toolgate,
+# workflow publish.yml, environment left blank. No token or secret needed.
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: read
+  id-token: write   # PyPI trusted publishing
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Tag must match pyproject version
+        run: |
+          TAG="${GITHUB_REF_NAME#v}"
+          PY_V="$(python3 -c 'import tomllib;print(tomllib.load(open("pyproject.toml","rb"))["project"]["version"])')"
+          [ "$TAG" = "$PY_V" ] || { echo "::error::tag $TAG does not match pyproject version $PY_V"; exit 1; }
+      - name: Test
+        run: |
+          python3 -m pip install --quiet . build
+          python3 tests/test_oauth.py
+      - name: Build
+        run: python3 -m build --outdir dist
+      - uses: pypa/gh-action-pypi-publish@release/v1
